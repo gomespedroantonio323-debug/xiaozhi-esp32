@@ -32,7 +32,15 @@ protected:
     lv_obj_t* chat_message_label_ = nullptr;
     esp_timer_handle_t preview_timer_ = nullptr;
     std::unique_ptr<LvglImage> preview_image_cached_ = nullptr;
-    bool hide_subtitle_ = false;  // Control whether to hide chat messages/subtitles
+    bool hide_subtitle_ = false;
+
+    // Olhos grandes expressivos
+    lv_obj_t* left_eye_ = nullptr;
+    lv_obj_t* right_eye_ = nullptr;
+    lv_obj_t* left_eyelid_ = nullptr;
+    lv_obj_t* right_eyelid_ = nullptr;
+    lv_timer_t* blink_timer_ = nullptr;
+    int current_eye_height_ = 95;
 
     void InitializeLcdThemes();
     void ShowEmotion();
@@ -40,7 +48,6 @@ protected:
     virtual void Unlock() override;
 
 protected:
-    // Add protected constructor
     LcdDisplay(esp_lcd_panel_io_handle_t panel_io, esp_lcd_panel_handle_t panel, int width,
                int height);
 
@@ -52,10 +59,7 @@ public:
     virtual void ClearChatMessages() override;
     virtual void SetPreviewImage(std::unique_ptr<LvglImage> image) override;
     virtual void SetupUI() override;
-    // Add theme switching function
     virtual void SetTheme(Theme* theme) override;
-
-    // Set whether to hide chat messages/subtitles
     virtual void SetHideSubtitle(bool hide) override;
 };
 
