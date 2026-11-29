@@ -329,6 +329,10 @@ LcdDisplay::~LcdDisplay() {
         gif_controller_->Stop();
         gif_controller_.reset();
     }
+    if (blink_timer_ != nullptr) {
+        lv_timer_del(blink_timer_);
+        blink_timer_ = nullptr;
+    }
 
     if (preview_timer_ != nullptr) {
         esp_timer_stop(preview_timer_);
@@ -1096,6 +1100,61 @@ void LcdDisplay::SetupUI() {
     lv_obj_set_style_text_color(low_battery_label_, lv_color_white(), 0);
     lv_obj_center(low_battery_label_);
     lv_obj_add_flag(low_battery_popup_, LV_OBJ_FLAG_HIDDEN);
+        // --- OLHOS GRANDES EXPRESSIVOS (240x240) ---
+    lv_obj_set_style_bg_color(screen, lv_color_hex(0x000000), 0);
+    if (container_) lv_obj_set_style_bg_color(container_, lv_color_hex(0x000000), 0);
+    if (emoji_box_) lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+    if (top_bar_) lv_obj_add_flag(top_bar_, LV_OBJ_FLAG_HIDDEN);
+    if (status_bar_) lv_obj_add_flag(status_bar_, LV_OBJ_FLAG_HIDDEN);
+    hide_subtitle_ = true;
+
+    left_eye_ = lv_obj_create(screen);
+    lv_obj_set_size(left_eye_, 68, 95);
+    lv_obj_set_style_radius(left_eye_, 28, 0);
+    lv_obj_set_style_bg_color(left_eye_, lv_color_hex(0x00E5FF), 0);
+    lv_obj_set_style_border_width(left_eye_, 0, 0);
+    lv_obj_set_scrollbar_mode(left_eye_, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_align(left_eye_, LV_ALIGN_CENTER, -52, 0);
+
+    right_eye_ = lv_obj_create(screen);
+    lv_obj_set_size(right_eye_, 68, 95);
+    lv_obj_set_style_radius(right_eye_, 28, 0);
+    lv_obj_set_style_bg_color(right_eye_, lv_color_hex(0x00E5FF), 0);
+    lv_obj_set_style_border_width(right_eye_, 0, 0);
+    lv_obj_set_scrollbar_mode(right_eye_, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_align(right_eye_, LV_ALIGN_CENTER, 52, 0);
+
+    left_eyelid_ = lv_obj_create(screen);
+    lv_obj_set_size(left_eyelid_, 96, 44);
+    lv_obj_set_style_bg_color(left_eyelid_, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_border_width(left_eyelid_, 0, 0);
+    lv_obj_set_scrollbar_mode(left_eyelid_, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_align(left_eyelid_, LV_ALIGN_CENTER, -52, -80);
+
+    right_eyelid_ = lv_obj_create(screen);
+    lv_obj_set_size(right_eyelid_, 96, 44);
+    lv_obj_set_style_bg_color(right_eyelid_, lv_color_hex(0x000000), 0);
+    lv_obj_set_style_border_width(right_eyelid_, 0, 0);
+    lv_obj_set_scrollbar_mode(right_eyelid_, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_align(right_eyelid_, LV_ALIGN_CENTER, 52, -80);
+
+    blink_timer_ = lv_timer_create([](lv_timer_t* t) {
+        LcdDisplay* self = static_cast<LcdDisplay*>(lv_timer_get_user_data(t));
+        if (!self || !self->left_eye_ || !self->right_eye_) return;
+        static bool closed = false;
+        if (!closed) {
+            lv_obj_set_height(self->left_eye_, 6);
+            lv_obj_set_height(self->right_eye_, 6);
+            lv_timer_set_period(t, 130);
+            closed = true;
+        } else {
+            lv_obj_set_height(self->left_eye_, self->current_eye_height_);
+            lv_obj_set_height(self->right_eye_, self->current_eye_height_);
+            lv_timer_set_period(t, 3600);
+            closed = false;
+        }
+    }, 3600, this);
+
 }
 
 void LcdDisplay::SetPreviewImage(std::unique_ptr<LvglImage> image) {
@@ -1199,6 +1258,61 @@ bool LcdDisplay::SetEmotion(const char* emotion) {
         ESP_LOGW(TAG, "SetEmotion('%s') called before SetupUI() - emotion will not be displayed!",
                  emotion);
     }
+        if (left_eye_ != nullptr && right_eye_ != nullptr) {
+        DisplayLockGuard lock(this);
+        lv_obj_set_style_transform_rotation(left_eyelid_, 0, 0);
+        lv_obj_set_style_transform_rotation(right_eyelid_, 0, 0);
+        lv_obj_align(left_eyelid_, LV_ALIGN_CENTER, -52, -80);
+        lv_obj_align(right_eyelid_, LV_ALIGN_CENTER, 52, -80);
+
+        if (strcmp(emotion, "happy") == 0 || strcmp(emotion, "laughing") == 0 || strcmp(emotion, "funny") == 0) {
+            current_eye_height_ = 46;
+            lv_obj_set_size(left_eye_, 76, current_eye_height_);
+            lv_obj_set_size(right_eye_, 76, current_eye_height_);
+            lv_obj_set_style_radius(left_eye_, 38, 0);
+            lv_obj_set_style_radius(right_eye_, 38, 0);
+        } else if (strcmp(emotion, "angry") == 0) {
+            current_eye_height_ = 74;
+            lv_obj_set_size(left_eye_, 72, current_eye_height_);
+            lv_obj_set_size(right_eye_, 72, current_eye_height_);
+            lv_obj_set_style_radius(left_eye_, 22, 0);
+            lv_obj_set_style_radius(right_eye_, 22, 0);
+            lv_obj_align(left_eyelid_, LV_ALIGN_CENTER, -52, -34);
+            lv_obj_align(right_eyelid_, LV_ALIGN_CENTER, 52, -34);
+            lv_obj_set_style_transform_rotation(left_eyelid_, 180, 0);
+            lv_obj_set_style_transform_rotation(right_eyelid_, -180, 0);
+        } else if (strcmp(emotion, "sad") == 0 || strcmp(emotion, "crying") == 0) {
+            current_eye_height_ = 74;
+            lv_obj_set_size(left_eye_, 68, current_eye_height_);
+            lv_obj_set_size(right_eye_, 68, current_eye_height_);
+            lv_obj_set_style_radius(left_eye_, 26, 0);
+            lv_obj_set_style_radius(right_eye_, 26, 0);
+            lv_obj_align(left_eyelid_, LV_ALIGN_CENTER, -52, -36);
+            lv_obj_align(right_eyelid_, LV_ALIGN_CENTER, 52, -36);
+            lv_obj_set_style_transform_rotation(left_eyelid_, -160, 0);
+            lv_obj_set_style_transform_rotation(right_eyelid_, 160, 0);
+        } else if (strcmp(emotion, "surprised") == 0 || strcmp(emotion, "shocked") == 0) {
+            current_eye_height_ = 110;
+            lv_obj_set_size(left_eye_, 82, current_eye_height_);
+            lv_obj_set_size(right_eye_, 82, current_eye_height_);
+            lv_obj_set_style_radius(left_eye_, 41, 0);
+            lv_obj_set_style_radius(right_eye_, 41, 0);
+        } else if (strcmp(emotion, "thinking") == 0 || strcmp(emotion, "confused") == 0) {
+            current_eye_height_ = 85;
+            lv_obj_set_size(left_eye_, 68, current_eye_height_);
+            lv_obj_set_size(right_eye_, 54, 65);
+            lv_obj_set_style_radius(left_eye_, 28, 0);
+            lv_obj_set_style_radius(right_eye_, 24, 0);
+        } else {
+            current_eye_height_ = 95;
+            lv_obj_set_size(left_eye_, 68, current_eye_height_);
+            lv_obj_set_size(right_eye_, 68, current_eye_height_);
+            lv_obj_set_style_radius(left_eye_, 28, 0);
+            lv_obj_set_style_radius(right_eye_, 28, 0);
+        }
+        return true;
+    }
+
     if (emoji_image_ == nullptr) {
         if (setup_ui_called_) {
             ESP_LOGW(TAG,
