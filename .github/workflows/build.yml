@@ -70,7 +70,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
  
-  build:
+build:
     name: Build ${{ matrix.ci_name || matrix.full_name }}
     needs: prepare
     strategy:
@@ -81,10 +81,7 @@ jobs:
             variant: bread-compact-wifi-lcd
             target: esp32s3
             ci_name: bread-compact-wifi-lcd
-    runs-on: ubuntu-latest
-
-
-    
+    runs-on: ubuntu-latest    
     container:
       image: espressif/idf:release-v6.1
     steps:
