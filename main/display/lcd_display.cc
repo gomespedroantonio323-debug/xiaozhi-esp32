@@ -1156,7 +1156,7 @@ void LcdDisplay::SetupUI() {
     lv_obj_align(right_eye_, LV_ALIGN_CENTER, 52, 0);
 
   
-    }, 3600, this);
+   
 
 }
 
