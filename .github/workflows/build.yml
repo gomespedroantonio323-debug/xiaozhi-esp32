@@ -78,7 +78,7 @@ jobs:
       matrix:
         include:
           - board: bread-compact-wifi-lcd
-            variant: bread-compact-wifi-lcd
+            name: bread-compact-wifi-lcd
             target: esp32s3
             ci_name: bread-compact-wifi-lcd
     runs-on: ubuntu-latest
