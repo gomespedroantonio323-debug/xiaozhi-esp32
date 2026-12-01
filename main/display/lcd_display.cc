@@ -599,22 +599,8 @@ void LcdDisplay::SetupUI() {
     lv_obj_set_scrollbar_mode(right_eyelid_, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(right_eyelid_, LV_ALIGN_CENTER, 52, -80);
 
-    blink_timer_ = lv_timer_create([](lv_timer_t* t) {
-        LcdDisplay* self = static_cast<LcdDisplay*>(lv_timer_get_user_data(t));
-        if (!self || !self->left_eye_ || !self->right_eye_) return;
-        static bool closed = false;
-        if (!closed) {
-            lv_obj_set_height(self->left_eye_, 6);
-            lv_obj_set_height(self->right_eye_, 6);
-            lv_timer_set_period(t, 130);
-            closed = true;
-        } else {
-            lv_obj_set_height(self->left_eye_, self->current_eye_height_);
-            lv_obj_set_height(self->right_eye_, self->current_eye_height_);
-            lv_timer_set_period(t, 3600);
-            closed = false;
-        }
-    }, 3600, this);
+
+
 
 }
 #if CONFIG_IDF_TARGET_ESP32P4
